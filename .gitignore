@@ -1,0 +1,16 @@
+# 密钥与凭据（严禁提交）
+.qwen-api-key
+.qwen-base-url
+.qwen-home/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# 运行时产物
+console/server.log
+console/server.pid
+console/.bak-*/
+.DS_Store
+node_modules/

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AutoLoop 实时看板</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header id="topbar" class="topbar"></header>
+  <main id="app" class="app"><div class="loading">正在连接本地看板服务…</div></main>
+  <div id="lightbox" class="lightbox" hidden>
+    <div class="lb-top">
+      <span id="lb-count" class="lb-count"></span>
+      <span class="spacer"></span>
+      <a id="lb-open" class="pill-link" href="#" target="_blank" rel="noopener">原图新窗口打开</a>
+      <button id="lb-close" class="lb-close" type="button" data-act="close-lightbox" aria-label="关闭">×</button>
+    </div>
+    <div class="lb-main">
+      <button id="lb-prev" class="lb-nav lb-prev" type="button" data-act="lb-prev" aria-label="上一张">‹</button>
+      <div class="lb-stage">
+        <div class="lb-frame"><img id="lb-img" alt=""><span id="lb-state" class="lb-state">加载中…</span></div>
+        <div id="lb-cap" class="lb-cap"></div>
+      </div>
+      <button id="lb-next" class="lb-nav lb-next" type="button" data-act="lb-next" aria-label="下一张">›</button>
+    </div>
+  </div>
+  <div id="card-modal" class="card-modal" hidden role="dialog" aria-modal="true" aria-labelledby="card-modal-title">
+    <div class="cm-panel">
+      <div id="card-modal-body" class="cm-body"></div>
+    </div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

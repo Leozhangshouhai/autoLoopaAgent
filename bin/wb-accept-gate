@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""WorkBuddy 窗口验收闸门（autoloop accept agent）。
+
+2026-12-25 起：验收者是对话中的 WorkBuddy（本窗口），不再由 Codex / CBC 等
+无头 CLI 代跑。本脚本不调用任何模型，只负责在流水线上发验收 ask 卡、
+接收窗口的 answer（card.answered），并按裁决更新 state.json 与发出后续事件。
+
+三态：
+  1. 首次 accept.request（无本任务相关答复）→ 发「验收确认」ask 卡给窗口；
+     窗口逐条核对用户原话 + gates.md，追加 verdict.md「## WorkBuddy 验收」段后答卡。
+  2. 答「验收确认」卡：
+     选 0（验收通过）→ state=AWAITING_USER，发「终审确认」ask 卡给用户；
+     选 1（有不符，打回）→ state=DEV、round+1，emit dev.rework.<executor>。
+  3. 答「终审确认」卡：
+     选 0（放行）→ state=DONE 归档；
+     选 1（打回）→ state=DEV、round+1，emit dev.rework.<executor>。
+"""
+import json
+import os
+import sys
+
+PIPELINE = os.environ.get(
+    "AUTOLOOP_PIPELINE",
+    "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+)
+VALID = ("qoder", "codex", "qwen")
+
+
+def read_json(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default if default is not None else {}
+
+
+def write_state(task_dir, state):
+    p = os.path.join(task_dir, "state.json")
+    data = read_json(p, {})
+    data.update(state)
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+def emit_receipt(first_line, **extra):
+    body = {"outcome": "done", "summary": first_line}
+    body.update(extra)
+    print(first_line)
+    print("```json")
+    print(json.dumps(body, ensure_ascii=False))
+    print("```")
+
+
+def rework_event(task_id, executor, round_no, reason):
+    return [{
+        "id": "%s-rework-%s-wb" % (task_id, round_no),
+        "type": "dev.rework." + executor,
+        "subject": task_id,
+        "summary": "WorkBuddy 窗口验收打回返工",
+        "detail": reason,
+        "link": "",
+        "hops": 0,
+    }]
+
+
+def main():
+    ctx_path = os.environ.get("AGENT_AUTOLOOP_CONTEXT", "")
+    ctx = read_json(ctx_path, {}) if ctx_path else {}
+    prompt = " ".join(sys.argv[1:]) if len(sys.argv) > 1 else ""
+
+    task_id = ""
+    for ev in reversed(ctx.get("events", [])):
+        sub = (ev.get("subject") or "").strip()
+        if sub:
+            task_id = sub
+            break
+    if not task_id:
+        import re
+        m = re.findall(r"\b[a-z0-9]+(?:-[a-z0-9]+)+\b", prompt)
+        task_id = m[0] if m else ""
+
+    if not task_id:
+        print("验收打回：未能从上下文识别任务 ID，请检查 accept.request 的 subject")
+        print("```json")
+        print(json.dumps({"outcome": "failed", "error": "missing subject"}))
+        print("```")
+        return
+
+    task_dir = os.path.join(PIPELINE, "tasks", task_id)
+    state = read_json(os.path.join(task_dir, "state.json"), {})
+    executor = state.get("executor", "qoder")
+    if executor not in VALID:
+        executor = "qoder"
+    round_no = state.get("round", 1)
+
+    answer = None
+    for a in reversed(ctx.get("answers", [])):
+        if str(a.get("title", "")).startswith(("验收确认｜", "终审确认｜")):
+            answer = a
+            break
+
+    if answer is None:
+        ask = {
+            "title": "验收确认｜%s｜请按用户原话逐条验收" % task_id,
+            "text": (
+                "独立审核已 PASS，现由对话中的 WorkBuddy 做第二道验收。\n"
+                "1. 读 spec.md 的「用户原话（逐字保留）」与 gates.md 的验收标准；\n"
+                "2. 对照 verdict.md 与实际产物逐条核对，每条给 PASS/FAIL + 证据路径；\n"
+                "3. 把「## WorkBuddy 验收」段追加写入 verdict.md；\n"
+                "4. 再回答此卡：通过则发终审卡给你，有不符则按 executor=%s 打回返工。"
+                % executor
+            ),
+            "options": ["验收通过，发终审卡", "有不符，打回返工"],
+            "about": "由对话中的 WorkBuddy 逐条验收；选 1 发终审卡，选 2 则 round+1 并 emit dev.rework.%s。" % executor,
+            "key": "wb-accept-%s-%s" % (task_id, round_no),
+        }
+        emit_receipt("WorkBuddy 验收待窗口处理｜%s" % task_id, ask=[ask])
+        return
+
+    title = answer.get("title", "")
+    choice = answer.get("choice")
+
+    if title.startswith("验收确认｜"):
+        if choice == 0:
+            write_state(task_dir, {"state": "AWAITING_USER"})
+            ask = {
+                "title": "终审确认｜%s｜WorkBuddy 验收通过，待你放行" % task_id,
+                "text": (
+                    "独立审核与 WorkBuddy 窗口验收均通过。\n"
+                    "逐条验收结论见 tasks/%s/verdict.md 末尾「## WorkBuddy 验收」段。\n"
+                    "由你决定放行归档或打回返工。" % task_id
+                ),
+                "options": ["放行", "打回"],
+                "recommend": 0,
+                "about": "放行则归档并置 DONE；打回则 round+1 并 emit dev.rework.%s。" % executor,
+                "key": "finalize-%s" % task_id,
+            }
+            emit_receipt("WorkBuddy 验收通过，待用户终审｜%s" % task_id, ask=[ask])
+        else:
+            new_round = int(round_no or 1) + 1
+            write_state(task_dir, {"state": "DEV", "round": new_round})
+            emit_receipt(
+                "WorkBuddy 验收打回，返工给 %s｜%s" % (executor, task_id),
+                events=rework_event(task_id, executor, new_round,
+                                    "WorkBuddy 窗口逐条验收有不符，详见 verdict.md「## WorkBuddy 验收」段"),
+            )
+        return
+
+    # 终审确认卡的裁决轮
+    if choice == 0:
+        write_state(task_dir, {"state": "DONE"})
+        emit_receipt("已按本人放行归档｜%s" % task_id)
+    else:
+        new_round = int(round_no or 1) + 1
+        write_state(task_dir, {"state": "DEV", "round": new_round})
+        emit_receipt(
+            "本人打回，返工给 %s｜%s" % (executor, task_id),
+            events=rework_event(task_id, executor, new_round,
+                                "用户终审打回，详见 verdict.md"),
+        )
+
+
+if __name__ == "__main__":
+    main()

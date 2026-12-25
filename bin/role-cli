@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""autoloop 角色后端路由器。
+
+把三个逻辑角色（implementer / reviewer / acceptor）映射到本机 CLI 后端
+（qoder / codex / qwen）。
+
+默认策略（2026-12-25 修订）：
+  implementer 默认 qoder，可用 dispatch.codex / dispatch.qwen 切换；
+  reviewer 默认按实现者自动互补，保证审核者 ≠ 实现者：
+    qoder → codex，codex → qoder，qwen → codex；
+  自审保护：reviewer / acceptor 与实现者相同则拒绝，除非 allow_self_review=true。
+
+优先级：
+  1. --backend 强制指定（供具名 agent 如「开发（千问）」固定后端）
+  2. 任务目录 role.json 中的 <role> 字段
+  3. <pipeline>/.role-defaults.json（由 AutoLoop 看板角色切换维护）
+  4. reviewer 未指定时自动互补配对
+  5. 环境变量 AUTOLOOP_DEFAULT_<ROLE>
+  6. 内置默认
+
+任务级 role.json 示例（放在 tasks/<任务ID>/role.json）：
+  {"implementer": "qwen", "reviewer": "codex", "acceptor": "qoder"}
+  可选 "allow_self_review": true（默认 false，禁止自己实现自己审核/验收）
+
+千问后端凭据读取顺序：
+  AUTOLOOP_QWEN_API_KEY 环境变量 → <pipeline>/.qwen-api-key 文件（权限 600）
+  须使用按量计费的普通百炼 API Key（sk- 开头），不能用 Coding Plan / Token Plan
+  套餐 Key（官方禁止用于自动化脚本/非交互调用）。
+  模型默认 qwen3.8-flash，可用 AUTOLOOP_QWEN_MODEL 覆盖（如 qwen3.8-max / qwen4-max）；
+  Base URL 优先级：AUTOLOOP_QWEN_BASE_URL 环境变量 → <pipeline>/.qwen-base-url 文件
+  → 默认 https://dashscope.aliyuncs.com/compatible-mode/v1
+  （百炼控制台若下发带 WorkspaceId 的专属地址，写入 .qwen-base-url 即可）。
+
+用法：role-cli <implementer|reviewer|acceptor> <prompt> [--backend <qoder|codex|qwen>] [--dry-run]
+"""
+import json
+import os
+import re
+import sys
+
+NODE = "/Users/Admin/.workbuddy/binaries/node/versions/22.23.4-6/bin/node"
+QODER = "/Users/Admin/.local/bin/qoderclicn"
+CODEX = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+QWEN_CLI = ("/Applications/QwenWorkCN.app/Contents/Resources/agent-sdk/components"
+            "/qwencode/0.29.8-26121003/runtime/qwen-code/cli.js")
+CLI_WRAP = "/Users/Admin/.local/bin/cli-wrap"
+DEFAULT_PIPELINE = "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline"
+BACKENDS = ("qoder", "codex", "qwen")
+ROLES = ("implementer", "reviewer", "acceptor")
+DEFAULTS = {"implementer": "qoder", "reviewer": "codex", "acceptor": "codex"}
+WRAP_SECONDS = {"implementer": 1800, "reviewer": 1200, "acceptor": 1200}
+
+
+def die(msg, code=2):
+    print("[role-cli] " + msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def task_id_from_context(prompt):
+    ctx = os.environ.get("AGENT_AUTOLOOP_CONTEXT")
+    if ctx and os.path.isfile(ctx):
+        try:
+            data = json.load(open(ctx, encoding="utf-8"))
+            for ev in reversed(data.get("events", [])):
+                sub = (ev.get("subject") or "").strip()
+                if sub:
+                    return sub
+        except Exception:
+            pass
+    # 兜底：规则 prompt 中「subject 是 ASCII 任务 ID」，常见形式 xxx-1225
+    m = re.findall(r"\b[a-z0-9]+(?:-[a-z0-9]+)+\b", prompt or "")
+    return m[0] if m else ""
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def qwen_api_key(pipeline):
+    key = os.environ.get("AUTOLOOP_QWEN_API_KEY", "").strip()
+    if key:
+        return key
+    p = os.path.join(pipeline, ".qwen-api-key")
+    if os.path.isfile(p):
+        try:
+            return open(p, encoding="utf-8").read().strip()
+        except Exception:
+            pass
+    die("千问后端未配置凭据：请设置 AUTOLOOP_QWEN_API_KEY，或在 "
+        + p + " 写入 DashScope API Key（chmod 600）", 2)
+
+
+def build_command(role, backend, prompt):
+    wrap = str(WRAP_SECONDS[role])
+    if backend == "qoder":
+        tail = [NODE, QODER, "-p", "--permission-mode", "bypass_permissions", prompt]
+    elif backend == "codex":
+        tail = [CODEX, "exec", "--skip-git-repo-check", "-s", "danger-full-access", prompt]
+    elif backend == "qwen":
+        pipeline = os.environ.get("AUTOLOOP_PIPELINE", DEFAULT_PIPELINE)
+        key = qwen_api_key(pipeline)
+        model = os.environ.get("AUTOLOOP_QWEN_MODEL", "qwen3.8-flash")
+        base_url = os.environ.get("AUTOLOOP_QWEN_BASE_URL", "").strip()
+        if not base_url:
+            bf = os.path.join(pipeline, ".qwen-base-url")
+            if os.path.isfile(bf):
+                base_url = open(bf, encoding="utf-8").read().strip()
+        if not base_url:
+            base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        tail = [NODE, QWEN_CLI, "--auth-type", "openai",
+                "--openai-api-key", key,
+                "--openai-base-url", base_url,
+                "-m", model, "--approval-mode", "yolo", "-p", prompt]
+    else:
+        die("未知后端: " + backend, 2)
+    return [CLI_WRAP, wrap] + tail
+
+
+def main():
+    args = sys.argv[1:]
+    dry_run = "--dry-run" in args
+    args = [a for a in args if a != "--dry-run"]
+    forced = None
+    if "--backend" in args:
+        i = args.index("--backend")
+        if i + 1 >= len(args):
+            die("--backend 缺少值", 2)
+        forced = args[i + 1]
+        args = args[:i] + args[i + 2:]
+    if len(args) < 1 or args[0] not in ROLES:
+        die("用法: role-cli <%s> <prompt> [--backend <%s>] [--dry-run]"
+            % ("|".join(ROLES), "|".join(BACKENDS)), 2)
+    role = args[0]
+    prompt = " ".join(args[1:])
+    if forced and forced not in BACKENDS:
+        die("未知后端: " + forced, 2)
+
+    pipeline = os.environ.get("AUTOLOOP_PIPELINE", DEFAULT_PIPELINE)
+    task_id = task_id_from_context(prompt)
+    task_dir = os.path.join(pipeline, "tasks", task_id) if task_id else ""
+    role_cfg = read_json(os.path.join(task_dir, "role.json")) if task_dir else {}
+    state = read_json(os.path.join(task_dir, "state.json")) if task_dir else {}
+    defaults = read_json(os.path.join(pipeline, ".role-defaults.json"))
+
+    # 先定实现者，供审核者自动互补配对；state.executor 优先于看板默认（保护返工回原实现者）
+    state_exec = state.get("executor")
+    if state_exec not in BACKENDS:
+        state_exec = None
+    implementer = (forced if role == "implementer" else None) \
+        or role_cfg.get("implementer") \
+        or state_exec \
+        or (defaults.get("implementer") if defaults.get("implementer") in BACKENDS else None) \
+        or os.environ.get("AUTOLOOP_DEFAULT_IMPLEMENTER") \
+        or DEFAULTS["implementer"]
+
+    # 审核者默认与实现者互补：实现者不是谁，审核就换另一个后端
+    reviewer_pair = {"qoder": "codex", "codex": "qoder", "qwen": "codex"}
+    auto_reviewer = reviewer_pair.get(implementer, "codex")
+    if auto_reviewer == implementer:
+        auto_reviewer = next((b for b in BACKENDS if b != implementer), "codex")
+    default_reviewer = defaults.get("reviewer")
+    if default_reviewer not in BACKENDS:
+        default_reviewer = None
+
+    if role == "implementer":
+        backend = implementer
+    else:
+        backend = (forced
+                   or role_cfg.get(role)
+                   or (default_reviewer if role == "reviewer" else None)
+                   or (auto_reviewer if role == "reviewer" else None)
+                   or (defaults.get(role) if defaults.get(role) in BACKENDS else None)
+                   or os.environ.get("AUTOLOOP_DEFAULT_" + role.upper())
+                   or DEFAULTS[role])
+    if backend not in BACKENDS:
+        die("role.json / 环境变量中的后端无效: " + str(backend), 2)
+
+    # 独立审核保护：审核方与实现方不得为同一后端（除非任务显式允许）
+    if role in ("reviewer", "acceptor") and backend == implementer \
+            and role_cfg.get("allow_self_review") is not True:
+        die("拒绝自审：任务 %s 的实现者是 %s，%s 后端也解析为 %s。"
+            "请在 role.json 指定不同的 reviewer/acceptor，或显式设 allow_self_review=true"
+            % (task_id or "(未知)", implementer, role, backend), 3)
+
+    # 实现轮开始时把实际后端写回 state.json.executor，供审核者互补配对与返工路由使用
+    if role == "implementer" and task_dir and state and not dry_run \
+            and state.get("executor") != backend:
+        sp = os.path.join(task_dir, "state.json")
+        state["executor"] = backend
+        with open(sp, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+
+    cmd = build_command(role, backend, prompt)
+    if backend == "qwen":
+        # 隔离千问 CLI 的全局目录：避免与桌面 QwenWorkCN 共用 extension-store 锁，
+        # 也避免并发任务之间互相抢锁；按任务 ID 分目录。
+        os.environ["QWEN_HOME"] = os.path.join(pipeline, ".qwen-home", task_id or "default")
+        os.environ.setdefault("QWEN_CODE_SUPPRESS_YOLO_WARNING", "1")
+    if dry_run:
+        safe = [("***REDACTED***" if i > 0 and cmd[i - 1] == "--openai-api-key" else a)
+                for i, a in enumerate(cmd)]
+        print(json.dumps({"role": role, "backend": backend,
+                          "implementer": implementer, "taskId": task_id,
+                          "command": safe}, ensure_ascii=False))
+        return
+    print("[role-cli] role=%s backend=%s task=%s" % (role, backend, task_id or "-"),
+          file=sys.stderr, flush=True)
+    os.execv(cmd[0], cmd)
+
+
+if __name__ == "__main__":
+    main()
