@@ -7,8 +7,13 @@
 !.env.example
 *.key
 *.pem
+master.key
+config.json
 
-# 运行时产物
+# 数据库与运行时产物
+*.db
+*.db-wal
+*.db-shm
 console/server.log
 console/server.pid
 console/.bak-*/

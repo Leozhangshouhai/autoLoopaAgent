@@ -11,7 +11,7 @@ description: 交付自愈 Skill。由 Agent 自动化中台在每轮派活时加
 
 - **实现者（dev / codex / qwen / dev-default，四选一，后端三选一）= 执行者·全栈工程师**：按任务需要可以是 **Qoder**（默认）、**Codex**（备选）或 **千问**（备选，需 DashScope API Key）。两种派单方式：① 明确指定——emit `dispatch.qoder` / `dispatch.codex` / `dispatch.qwen`（subject=任务ID）；② 按看板默认——在无任务时于 AutoLoop 看板顶栏点「角色切换」选默认实现者（写入 `<pipeline>/.role-defaults.json`），之后 emit `dispatch.default`，由 `dev-default` 走 `role-cli implementer` 按看板选择执行。需求原文整包交给他。前端/后端/数据库/脚本一把抓，可以全盘扫描项目、读任意文件、跑命令、自己决定实现方式与改动范围。**没有任何人替他拆解、规划或限定文件。** `role-cli` 在实现轮开始时把实际后端写回 `state.json.executor`（`qoder` / `codex` / `qwen`）；已有任务的 executor 优先于看板默认，返工时按它把活送回原执行者。
 - **审核（review）= 独立审核方（独立互补方）**：2026-12-25 起由 `role-cli reviewer` 按实现者**自动互补配对**——Qoder 实现→Codex 审、Codex 实现→Qoder 审、千问实现→Codex 审；任务 `role.json` 的 `reviewer` 字段可显式覆盖，`role-cli` 默认禁止「实现者 = 审核者」自审。审核方不参与实现、不参考实现方推理过程，只按需求卡、门禁和实际运行结果独立判定，并抽查证据能否复现。审核结论三种去向：FAIL 打回、**PASS 转 WorkBuddy 窗口验收（state=ACCEPT_PENDING，emit accept.request）**、3 轮仍 FAIL 升级用户。审核全 PASS 不再直接送用户终审。看门狗巡检职能已于 2026-12-22 用 `agent-autoloop pause 看门狗补轮` 停用（规则保留，可 resume）。
-- **WorkBuddy 验收（accept，2026-12-22 P0-B 新增；2026-12-25 改为对话窗口验收）= 第二道验收关**：审核 PASS 后接手（state=ACCEPT_PENDING），**验收者是对话中的 WorkBuddy（本窗口），不是 Codex / CBC 等无头 CLI**（CBC 无头 CLI 已 429 Credits exhausted，且同模型连审带验不可信）。本轮由 `/Users/Admin/.local/bin/wb-accept-gate` 发「验收确认」ask 卡给窗口：由我按「用户原话逐字 + gates.md 验收标准」逐条核对实际产物，**只读、不改交付物、不下技术结论**，把「## WorkBuddy 验收」段（逐条 PASS/FAIL + 证据路径）追加到 verdict.md 后答卡。答「验收通过」→ state=AWAITING_USER 并发终审卡给用户（终审卡由本规则发出，裁决轮也在本规则）；答「有不符，打回返工」→ state=DEV、round+1、按 executor emit `dev.rework.<executor>`；用户终审放行才 DONE 归档。**注意：三道关互相独立——实现者按任务选、审核者与实现者互补、验收者是对话中的 WorkBuddy。**
+- **WorkBuddy 验收（accept，2026-12-22 P0-B 新增；2026-12-25 改为对话窗口验收）= 第二道验收关**：审核 PASS 后接手（state=ACCEPT_PENDING），**验收者是对话中的 WorkBuddy（本窗口），不是 Codex / CBC 等无头 CLI**（CBC 无头 CLI 已 429 Credits exhausted，且同模型连审带验不可信）。本轮由 `<HOME>/.local/bin/wb-accept-gate` 发「验收确认」ask 卡给窗口：由我按「用户原话逐字 + gates.md 验收标准」逐条核对实际产物，**只读、不改交付物、不下技术结论**，把「## WorkBuddy 验收」段（逐条 PASS/FAIL + 证据路径）追加到 verdict.md 后答卡。答「验收通过」→ state=AWAITING_USER 并发终审卡给用户（终审卡由本规则发出，裁决轮也在本规则）；答「有不符，打回返工」→ state=DEV、round+1、按 executor emit `dev.rework.<executor>`；用户终审放行才 DONE 归档。**注意：三道关互相独立——实现者按任务选、审核者与实现者互补、验收者是对话中的 WorkBuddy。**
 - **交互窗口（WorkBuddy）= 需求入口 + 监工 / 信息传递者**：**用户只与窗口对话，不直接写卡**。窗口负责把用户口述整理成需求卡（用户原话逐字保留 + 窗口补充定位信息）投进 `inbox/`，然后汇报进度、把需要用户确认的地方带给用户、原样转述结论、做程序性终审。**禁止替用户或替 Qoder 做任何决定，禁止自己读代码/驱动浏览器/抓接口后给技术结论。**唯一合法抽查动作 = 重跑实现方落盘的证据命令、比对输出（程序性复核，不下技术结论）；自创新取证仍属越权。
 - **需求卡的两段结构（2026-12-14 起，用户要求窗口做需求整形）**：`spec.md` 含 `## 用户原话（逐字保留，禁止改写）` 与 `## 窗口补充` 两段。**「用户原话」是唯一需求依据**；「窗口补充」只允许是定位信息（项目路径/URL/复现步骤/环境）、用户明说过的上下文、待 Qoder 自行确认的事项——**不得含根因猜测、实现方案、改动文件清单**。Qoder 读到「窗口补充」里的技术判断时，一律当未验证线索，必须自己取证；两段冲突以「用户原话」为准。
 - **反问通道（内核自动闭环，不要监听事件）**：Qoder 缺信息或有歧义时，在回执里放 `ask` 卡片列出问题（key=ask-<任务ID>）。**卡片由内核自动绑定提问的规则；用户在卡片上答复后，内核自动把答复送回同一规则的下一轮、同一会话续跑**——不存在也不需要监听 `card.answered` 或 `pipeline.resumed.*` 的规则。Qoder 不猜、不替用户决定。
@@ -51,7 +51,7 @@ prompt 里会告诉你一个 `context.json` 路径。先读它：
 - `spec.md` — **需求卡原文副本，禁止改写、禁止补充、禁止拆解**。含 `## 用户原话（逐字保留，禁止改写）`（唯一需求依据）与 `## 窗口补充`（窗口加的定位信息/上下文/待确认项，**不是结论**）
 - `inbox-source.md` — 从 inbox 移来的原始卡
 - `gates.md` — 门禁清单
-- `role.json` — **可选**，任务级角色后端指定：`{"implementer":"qwen","reviewer":"codex","acceptor":"qoder"}`，每项取 `qoder` / `codex` / `qwen`；可选 `allow_self_review: true` 放开自审保护。不写则全部用默认（`qoder / codex / codex`），由 `/Users/Admin/.local/bin/role-cli` 解析。
+- `role.json` — **可选**，任务级角色后端指定：`{"implementer":"qwen","reviewer":"codex","acceptor":"qoder"}`，每项取 `qoder` / `codex` / `qwen`；可选 `allow_self_review: true` 放开自审保护。不写则全部用默认（`qoder / codex / codex`），由 `<HOME>/.local/bin/role-cli` 解析。
 - `state.json` — `{"id","state","round","max_rounds","executor","project_dir","title","watchdog_at"}`；`executor` 取 `qoder` / `codex` / `qwen`；state 取值 `DEV` / `ASKED`（反问中，等用户答复） / `REVIEW_PENDING`（实现完成，等审核方审核） / `ACCEPT_PENDING`（审核已 PASS，等 WorkBuddy 二次验收，2026-12-22 P0-B 新增） / `AWAITING_USER`（审核+WorkBuddy 双 PASS，等用户终审放行） / `DONE` / `ESCALATED`（3 轮仍不过，升级用户裁决中）
 - `answers.md` — 用户答复原文（逐条追加，不改写）
 - `verdict.md` — 上一轮验收结论与失败项证据
@@ -82,7 +82,7 @@ prompt 里会告诉你一个 `context.json` 路径。先读它：
 - FAIL 且 `round >= max_rounds` → `state=ESCALATED`，发 ask 写明失败项与证据
 
 ### WorkBuddy 验收（accept，2026-12-22 P0-B 新增；2026-12-25 改为对话窗口验收）
-审核全 PASS 后接手（state=ACCEPT_PENDING，由 accept.request 触发，走 `/Users/Admin/.local/bin/wb-accept-gate` 发 ask 卡给对话窗口，**不调用任何无头 CLI**）。由对话中的 WorkBuddy 按「用户原话逐字 + gates.md 验收标准」逐条验收，**只读、不改交付物、不下技术结论**，结果追加到 verdict.md 末尾「## WorkBuddy 验收」段后答卡。终审卡与放行/打回裁决也由本规则完成。
+审核全 PASS 后接手（state=ACCEPT_PENDING，由 accept.request 触发，走 `<HOME>/.local/bin/wb-accept-gate` 发 ask 卡给对话窗口，**不调用任何无头 CLI**）。由对话中的 WorkBuddy 按「用户原话逐字 + gates.md 验收标准」逐条验收，**只读、不改交付物、不下技术结论**，结果追加到 verdict.md 末尾「## WorkBuddy 验收」段后答卡。终审卡与放行/打回裁决也由本规则完成。
 - 全部 PASS → `state=AWAITING_USER`（**不归档、不 DONE**），发 `ask` 终审卡：title 以任务 ID 开头，`key=finalize-<任务ID>`，options `["放行","打回"]`，recommend 0，text 三行内写验收结论+证据位置（verdict.md）
 - FAIL 且 `round < max_rounds` → `state=DEV`、`round+=1`，verdict 写失败项，按 `executor` emit `dev.rework.<executor>`
 - FAIL 且 `round >= max_rounds` → `state=ESCALATED`，发 ask 写明失败项与证据，`key=escalate-<任务ID>`
@@ -131,7 +131,7 @@ prompt 里会告诉你一个 `context.json` 路径。先读它：
 9. **派单必须用事件**：窗口写完卡后 `agent-autoloop emit dispatch.qoder --subject <任务ID>`（或 `dispatch.codex` / `dispatch.qwen`；若已在看板切换默认实现者则用 `dispatch.default`）立即派单；不再用 cron 轮询 inbox（空转 + lane 为空）。事件 subject 即任务 ID，也是并发隔离的 lane。
 10. **双 PASS 不等于完成**：审核 PASS + WorkBuddy 验收 PASS 才能进 `AWAITING_USER` 并发终审 ask 卡片（审核单独 PASS 只进 `ACCEPT_PENDING`）；必须由用户答复「放行」后才 `DONE` 归档。窗口/实现者/审核者/验收者都无权替用户放行。
 11. **执行者三选一、审核自动互补、返工回原执行者**：`state.json.executor` 记录 `qoder` / `codex` / `qwen`；审核方由 `role-cli reviewer` 自动配对与实现者不同的后端（Qoder→Codex、Codex→Qoder、千问→Codex），`role.json` 可覆盖，`role-cli` 默认拒绝自审。打回时按 executor emit `dev.rework.qoder` / `dev.rework.codex` / `dev.rework.qwen`，三条返工规则各自路由回对应执行者。验收固定由对话中的 WorkBuddy 窗口完成，不占用任何 CLI 后端，也不与审核者同模型。
-12. **Agent 命令必须用绝对路径 node**：`/Users/Admin/.nvm/versions/node/v24.24.0/bin/node`（2026-12-16 踩坑：`/usr/local/bin/node` 被装成 v16，`#!/usr/bin/env node` 的 qoderclicn 报 Invalid regular expression flags，dev 全挂 5 天、积压 21 张卡）。
+12. **Agent 命令必须用绝对路径 node**：`<NODE24>`（2026-12-16 踩坑：`/usr/local/bin/node` 被装成 v16，`#!/usr/bin/env node` 的 qoderclicn 报 Invalid regular expression flags，dev 全挂 5 天、积压 21 张卡）。
 
 ## 需要用户确认的四种情况（其余一律不打扰）
 

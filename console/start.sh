@@ -10,7 +10,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 PORT="${PORT:-8787}"
 HOST="127.0.0.1"
 URL="http://$HOST:$PORT"
-NODE_BIN="${AUTOLOOP_NODE:-/Users/Admin/.nvm/versions/node/v24.24.0/bin/node}"
+NODE_BIN="${AUTOLOOP_NODE:-<NODE24>}"
 if [ ! -x "$NODE_BIN" ]; then NODE_BIN="$(command -v node || true)"; fi
 if [ -z "$NODE_BIN" ]; then echo "未找到 Node.js（需要 Node 18+，推荐 v24）" >&2; exit 1; fi
 PID_FILE="$DIR/server.pid"

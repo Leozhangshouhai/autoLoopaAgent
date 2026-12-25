@@ -21,10 +21,10 @@
       "use": "command",
       "access": "edit",
       "command": [
-        "/Users/Admin/.local/bin/cli-wrap",
+        "<HOME>/.local/bin/cli-wrap",
         "1800",
-        "/Users/Admin/.nvm/versions/node/v24.24.0/bin/node",
-        "/Users/Admin/.local/bin/qoderclicn",
+        "<NODE24>",
+        "<HOME>/.local/bin/qoderclicn",
         "-p",
         "--permission-mode",
         "bypass_permissions",
@@ -39,7 +39,7 @@
       "use": "command",
       "access": "edit",
       "command": [
-        "/Users/Admin/.local/bin/cli-wrap",
+        "<HOME>/.local/bin/cli-wrap",
         "1800",
         "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
         "exec",
@@ -57,7 +57,7 @@
       "use": "command",
       "access": "edit",
       "command": [
-        "/Users/Admin/.local/bin/role-cli",
+        "<HOME>/.local/bin/role-cli",
         "reviewer",
         "{prompt}"
       ],
@@ -70,7 +70,7 @@
       "use": "command",
       "access": "read",
       "command": [
-        "/Users/Admin/.local/bin/wb-accept-gate",
+        "<HOME>/.local/bin/wb-accept-gate",
         "{prompt}"
       ],
       "maxActive": 2,
@@ -82,7 +82,7 @@
       "use": "command",
       "access": "edit",
       "command": [
-        "/Users/Admin/.local/bin/role-cli",
+        "<HOME>/.local/bin/role-cli",
         "implementer",
         "--backend",
         "qwen",
@@ -97,7 +97,7 @@
       "use": "command",
       "access": "edit",
       "command": [
-        "/Users/Admin/.local/bin/role-cli",
+        "<HOME>/.local/bin/role-cli",
         "implementer",
         "{prompt}"
       ],
@@ -120,7 +120,7 @@
         ]
       },
       "to": "dev",
-      "cwd": "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+      "cwd": "<PIPELINE>",
       "skill": "autoloop-deliver",
       "prompt": "角色：独立实现者（Qoder·全栈工程师）。窗口只负责把用户口述整理成需求卡并派单，不替你规划、不替你决定。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n【派单】本轮由窗口 emit dispatch.qoder 触发，subject 就是任务 ID。对应需求卡在 inbox/<任务ID>.md；state.json 的 executor 固定写 \"qoder\"。\n\n【答复轮】若 context.json 的 events 里出现 card.answered（用户答复了你上一轮的反问）：把 answers 原样追加写入对应任务目录的 answers.md（禁止改写、禁止补充），把该任务 state 从 ASKED 改回 DEV，然后按 spec.md 原文 + 用户答复继续完整实现；定位任务：扫 tasks/*/state.json 找 state=ASKED，多个 ASKED 时用卡片 summary（你提问的标题）比对。完成后走【完成】分支。\n\n【常规轮】1) 读 inbox/<任务ID>.md。若文件不存在：第一行写「没事可做：找不到任务卡」并结束，不 emit。\n2) 把卡**原样**复制为 tasks/<任务ID>/spec.md —— 禁止改写、禁止补充、禁止拆解成步骤；复制 reports/gates.md 为 gates.md；写 state.json：{id, state:\"DEV\", round:1, max_rounds:3, executor:\"qoder\", project_dir:<卡里的项目路径>, title:<中文名>}；把 inbox 里的卡移到 tasks/<任务ID>/inbox-source.md 防重复。\n3) 然后按 spec.md 的「用户原话」完整实现这整个需求：自行全盘扫描项目、读任意文件、跑命令、自己决定实现方式与改动范围。改完自检并把证据落盘到 evidence/。\n\n【完成】state 改 REVIEW_PENDING，第一行写「实现完成」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。\n\n【反问】需要用户确认时（缺项目路径 / 缺权限或资料 / 需求有歧义 / 自己无法判定）：不要猜、不要替用户决定、不要改代码。state 改 ASKED；回执里放 ask 卡片，text 原样列出答不了的问题，key 用 ask-<任务ID>；第一行写「已提问，等待用户答复」，不要 emit dev.done。用户在卡片上的答复会自动回到你这一轮（答复轮），不要自己猜答案。",
       "emits": {
@@ -141,9 +141,9 @@
         ]
       },
       "to": "codex",
-      "cwd": "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+      "cwd": "<PIPELINE>",
       "skill": "autoloop-deliver",
-      "prompt": "角色：独立实现者（Codex·全栈工程师）。窗口只负责把用户口述整理成需求卡并派单，不替你规划、不替你决定。\n若无法加载名为 autoloop-deliver 的 Skill：直接读取 /Users/Admin/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n【派单】本轮由窗口 emit dispatch.codex 触发，subject 就是任务 ID。对应需求卡在 inbox/<任务ID>.md；state.json 的 executor 固定写 \"codex\"。\n\n【答复轮】若 context.json 的 events 里出现 card.answered（用户答复了你上一轮的反问）：把 answers 原样追加写入对应任务目录的 answers.md（禁止改写、禁止补充），把该任务 state 从 ASKED 改回 DEV，然后按 spec.md 原文 + 用户答复继续完整实现；定位任务：扫 tasks/*/state.json 找 state=ASKED，多个 ASKED 时用卡片 summary（你提问的标题）比对。完成后走【完成】分支。\n\n【常规轮】1) 读 inbox/<任务ID>.md。若文件不存在：第一行写「没事可做：找不到任务卡」并结束，不 emit。\n2) 把卡**原样**复制为 tasks/<任务ID>/spec.md —— 禁止改写、禁止补充、禁止拆解成步骤；复制 reports/gates.md 为 gates.md；写 state.json：{id, state:\"DEV\", round:1, max_rounds:3, executor:\"codex\", project_dir:<卡里的项目路径>, title:<中文名>}；把 inbox 里的卡移到 tasks/<任务ID>/inbox-source.md 防重复。\n3) 然后按 spec.md 的「用户原话」完整实现这整个需求：自行全盘扫描项目、读任意文件、跑命令、自己决定实现方式与改动范围。改完自检并把证据落盘到 evidence/。\n\n【完成】state 改 REVIEW_PENDING，第一行写「实现完成」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。\n\n【反问】需要用户确认时（缺项目路径 / 缺权限或资料 / 需求有歧义 / 自己无法判定）：不要猜、不要替用户决定、不要改代码。state 改 ASKED；回执里放 ask 卡片，text 原样列出答不了的问题，key 用 ask-<任务ID>；第一行写「已提问，等待用户答复」，不要 emit dev.done。用户在卡片上的答复会自动回到你这一轮（答复轮），不要自己猜答案。",
+      "prompt": "角色：独立实现者（Codex·全栈工程师）。窗口只负责把用户口述整理成需求卡并派单，不替你规划、不替你决定。\n若无法加载名为 autoloop-deliver 的 Skill：直接读取 <HOME>/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n【派单】本轮由窗口 emit dispatch.codex 触发，subject 就是任务 ID。对应需求卡在 inbox/<任务ID>.md；state.json 的 executor 固定写 \"codex\"。\n\n【答复轮】若 context.json 的 events 里出现 card.answered（用户答复了你上一轮的反问）：把 answers 原样追加写入对应任务目录的 answers.md（禁止改写、禁止补充），把该任务 state 从 ASKED 改回 DEV，然后按 spec.md 原文 + 用户答复继续完整实现；定位任务：扫 tasks/*/state.json 找 state=ASKED，多个 ASKED 时用卡片 summary（你提问的标题）比对。完成后走【完成】分支。\n\n【常规轮】1) 读 inbox/<任务ID>.md。若文件不存在：第一行写「没事可做：找不到任务卡」并结束，不 emit。\n2) 把卡**原样**复制为 tasks/<任务ID>/spec.md —— 禁止改写、禁止补充、禁止拆解成步骤；复制 reports/gates.md 为 gates.md；写 state.json：{id, state:\"DEV\", round:1, max_rounds:3, executor:\"codex\", project_dir:<卡里的项目路径>, title:<中文名>}；把 inbox 里的卡移到 tasks/<任务ID>/inbox-source.md 防重复。\n3) 然后按 spec.md 的「用户原话」完整实现这整个需求：自行全盘扫描项目、读任意文件、跑命令、自己决定实现方式与改动范围。改完自检并把证据落盘到 evidence/。\n\n【完成】state 改 REVIEW_PENDING，第一行写「实现完成」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。\n\n【反问】需要用户确认时（缺项目路径 / 缺权限或资料 / 需求有歧义 / 自己无法判定）：不要猜、不要替用户决定、不要改代码。state 改 ASKED；回执里放 ask 卡片，text 原样列出答不了的问题，key 用 ask-<任务ID>；第一行写「已提问，等待用户答复」，不要 emit dev.done。用户在卡片上的答复会自动回到你这一轮（答复轮），不要自己猜答案。",
       "emits": {
         "source": "pipeline",
         "types": [
@@ -162,9 +162,9 @@
         ]
       },
       "to": "qwen",
-      "cwd": "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+      "cwd": "<PIPELINE>",
       "skill": "autoloop-deliver",
-      "prompt": "角色：独立实现者（千问·全栈工程师）。窗口只负责把用户口述整理成需求卡并派单，不替你规划、不替你决定。\n若无法加载名为 autoloop-deliver 的 Skill：直接读取 /Users/Admin/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n【派单】本轮由窗口 emit dispatch.qwen 触发，subject 就是任务 ID。对应需求卡在 inbox/<任务ID>.md；state.json 的 executor 固定写 \"qwen\"。\n\n【答复轮】若 context.json 的 events 里出现 card.answered（用户答复了你上一轮的反问）：把 answers 原样追加写入对应任务目录的 answers.md（禁止改写、禁止补充），把该任务 state 从 ASKED 改回 DEV，然后按 spec.md 原文 + 用户答复继续完整实现；定位任务：扫 tasks/*/state.json 找 state=ASKED，多个 ASKED 时用卡片 summary（你提问的标题）比对。完成后走【完成】分支。\n\n【常规轮】1) 读 inbox/<任务ID>.md。若文件不存在：第一行写「没事可做：找不到任务卡」并结束，不 emit。\n2) 把卡**原样**复制为 tasks/<任务ID>/spec.md —— 禁止改写、禁止补充、禁止拆解成步骤；复制 reports/gates.md 为 gates.md；写 state.json：{id, state:\"DEV\", round:1, max_rounds:3, executor:\"qwen\", project_dir:<卡里的项目路径>, title:<中文名>}；把 inbox 里的卡移到 tasks/<任务ID>/inbox-source.md 防重复。\n3) 然后按 spec.md 的「用户原话」完整实现这整个需求：自行全盘扫描项目、读任意文件、跑命令、自己决定实现方式与改动范围。改完自检并把证据落盘到 evidence/。\n\n【完成】state 改 REVIEW_PENDING，第一行写「实现完成」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。\n\n【反问】需要用户确认时（缺项目路径 / 缺权限或资料 / 需求有歧义 / 自己无法判定）：不要猜、不要替用户决定、不要改代码。state 改 ASKED；回执里放 ask 卡片，text 原样列出答不了的问题，key 用 ask-<任务ID>；第一行写「已提问，等待用户答复」，不要 emit dev.done。用户在卡片上的答复会自动回到你这一轮（答复轮），不要自己猜答案。",
+      "prompt": "角色：独立实现者（千问·全栈工程师）。窗口只负责把用户口述整理成需求卡并派单，不替你规划、不替你决定。\n若无法加载名为 autoloop-deliver 的 Skill：直接读取 <HOME>/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n【派单】本轮由窗口 emit dispatch.qwen 触发，subject 就是任务 ID。对应需求卡在 inbox/<任务ID>.md；state.json 的 executor 固定写 \"qwen\"。\n\n【答复轮】若 context.json 的 events 里出现 card.answered（用户答复了你上一轮的反问）：把 answers 原样追加写入对应任务目录的 answers.md（禁止改写、禁止补充），把该任务 state 从 ASKED 改回 DEV，然后按 spec.md 原文 + 用户答复继续完整实现；定位任务：扫 tasks/*/state.json 找 state=ASKED，多个 ASKED 时用卡片 summary（你提问的标题）比对。完成后走【完成】分支。\n\n【常规轮】1) 读 inbox/<任务ID>.md。若文件不存在：第一行写「没事可做：找不到任务卡」并结束，不 emit。\n2) 把卡**原样**复制为 tasks/<任务ID>/spec.md —— 禁止改写、禁止补充、禁止拆解成步骤；复制 reports/gates.md 为 gates.md；写 state.json：{id, state:\"DEV\", round:1, max_rounds:3, executor:\"qwen\", project_dir:<卡里的项目路径>, title:<中文名>}；把 inbox 里的卡移到 tasks/<任务ID>/inbox-source.md 防重复。\n3) 然后按 spec.md 的「用户原话」完整实现这整个需求：自行全盘扫描项目、读任意文件、跑命令、自己决定实现方式与改动范围。改完自检并把证据落盘到 evidence/。\n\n【完成】state 改 REVIEW_PENDING，第一行写「实现完成」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。\n\n【反问】需要用户确认时（缺项目路径 / 缺权限或资料 / 需求有歧义 / 自己无法判定）：不要猜、不要替用户决定、不要改代码。state 改 ASKED；回执里放 ask 卡片，text 原样列出答不了的问题，key 用 ask-<任务ID>；第一行写「已提问，等待用户答复」，不要 emit dev.done。用户在卡片上的答复会自动回到你这一轮（答复轮），不要自己猜答案。",
       "emits": {
         "source": "pipeline",
         "types": [
@@ -183,9 +183,9 @@
         ]
       },
       "to": "dev-default",
-      "cwd": "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+      "cwd": "<PIPELINE>",
       "skill": "autoloop-deliver",
-      "prompt": "角色：独立实现者（按 AutoLoop 看板当前选择的默认后端，由 role-cli 解析并执行，实际后端写回 state.json.executor）。窗口只负责把用户口述整理成需求卡并派单，不替你规划、不替你决定。\n若无法加载名为 autoloop-deliver 的 Skill：直接读取 /Users/Admin/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n【派单】本轮由窗口 emit dispatch.default 触发，subject 就是任务 ID。对应需求卡在 inbox/<任务ID>.md；state.json 的 executor 写 \"auto\" 或留空；role-cli 在启动实现轮时按看板默认配置选定实际后端并写回 executor。\n\n【答复轮】若 context.json 的 events 里出现 card.answered（用户答复了你上一轮的反问）：把 answers 原样追加写入对应任务目录的 answers.md（禁止改写、禁止补充），把该任务 state 从 ASKED 改回 DEV，然后按 spec.md 原文 + 用户答复继续完整实现；定位任务：扫 tasks/*/state.json 找 state=ASKED，多个 ASKED 时用卡片 summary（你提问的标题）比对。完成后走【完成】分支。\n\n【常规轮】1) 读 inbox/<任务ID>.md。若文件不存在：第一行写「没事可做：找不到任务卡」并结束，不 emit。\n2) 把卡**原样**复制为 tasks/<任务ID>/spec.md —— 禁止改写、禁止补充、禁止拆解成步骤；复制 reports/gates.md 为 gates.md；写 state.json：{id, state:\"DEV\", round:1, max_rounds:3, executor:\"auto\", project_dir:<卡里的项目路径>, title:<中文名>}；把 inbox 里的卡移到 tasks/<任务ID>/inbox-source.md 防重复。\n3) 然后按 spec.md 的「用户原话」完整实现这整个需求：自行全盘扫描项目、读任意文件、跑命令、自己决定实现方式与改动范围。改完自检并把证据落盘到 evidence/。\n\n【完成】state 改 REVIEW_PENDING，第一行写「实现完成」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。\n\n【反问】需要用户确认时（缺项目路径 / 缺权限或资料 / 需求有歧义 / 自己无法判定）：不要猜、不要替用户决定、不要改代码。state 改 ASKED；回执里放 ask 卡片，text 原样列出答不了的问题，key 用 ask-<任务ID>；第一行写「已提问，等待用户答复」，不要 emit dev.done。用户在卡片上的答复会自动回到你这一轮（答复轮），不要自己猜答案。",
+      "prompt": "角色：独立实现者（按 AutoLoop 看板当前选择的默认后端，由 role-cli 解析并执行，实际后端写回 state.json.executor）。窗口只负责把用户口述整理成需求卡并派单，不替你规划、不替你决定。\n若无法加载名为 autoloop-deliver 的 Skill：直接读取 <HOME>/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n【派单】本轮由窗口 emit dispatch.default 触发，subject 就是任务 ID。对应需求卡在 inbox/<任务ID>.md；state.json 的 executor 写 \"auto\" 或留空；role-cli 在启动实现轮时按看板默认配置选定实际后端并写回 executor。\n\n【答复轮】若 context.json 的 events 里出现 card.answered（用户答复了你上一轮的反问）：把 answers 原样追加写入对应任务目录的 answers.md（禁止改写、禁止补充），把该任务 state 从 ASKED 改回 DEV，然后按 spec.md 原文 + 用户答复继续完整实现；定位任务：扫 tasks/*/state.json 找 state=ASKED，多个 ASKED 时用卡片 summary（你提问的标题）比对。完成后走【完成】分支。\n\n【常规轮】1) 读 inbox/<任务ID>.md。若文件不存在：第一行写「没事可做：找不到任务卡」并结束，不 emit。\n2) 把卡**原样**复制为 tasks/<任务ID>/spec.md —— 禁止改写、禁止补充、禁止拆解成步骤；复制 reports/gates.md 为 gates.md；写 state.json：{id, state:\"DEV\", round:1, max_rounds:3, executor:\"auto\", project_dir:<卡里的项目路径>, title:<中文名>}；把 inbox 里的卡移到 tasks/<任务ID>/inbox-source.md 防重复。\n3) 然后按 spec.md 的「用户原话」完整实现这整个需求：自行全盘扫描项目、读任意文件、跑命令、自己决定实现方式与改动范围。改完自检并把证据落盘到 evidence/。\n\n【完成】state 改 REVIEW_PENDING，第一行写「实现完成」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。\n\n【反问】需要用户确认时（缺项目路径 / 缺权限或资料 / 需求有歧义 / 自己无法判定）：不要猜、不要替用户决定、不要改代码。state 改 ASKED；回执里放 ask 卡片，text 原样列出答不了的问题，key 用 ask-<任务ID>；第一行写「已提问，等待用户答复」，不要 emit dev.done。用户在卡片上的答复会自动回到你这一轮（答复轮），不要自己猜答案。",
       "emits": {
         "source": "pipeline",
         "types": [
@@ -204,9 +204,9 @@
         ]
       },
       "to": "review",
-      "cwd": "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+      "cwd": "<PIPELINE>",
       "skill": "autoloop-deliver",
-      "prompt": "角色：独立审核方（按实现者自动互补：Qoder 实现→Codex 审、Codex 实现→Qoder 审、千问实现→Codex 审；只按 role-cli reviewer 实际选定后端执行）。若无法加载名为 autoloop-deliver 的 Skill：直接读取 /Users/Admin/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。subject 是 ASCII 任务 ID，用它定位 tasks/<subject>/。你不参与实现，也不参考实现方的推理过程，只按 spec.md、gates.md、state.json 和实际运行结果独立审核与验收。state.json 的 executor 字段记录实现者是谁（qoder / codex / qwen，或按任务 role.json 指定）。\n\n【需求依据】spec.md 的「用户原话（逐字保留）」是唯一需求依据；「窗口补充」只是窗口加的定位信息与上下文，不是结论。结论若只靠窗口补充支撑、没有任何独立取证，直接 FAIL。\n\n【常规审核】逐条跑门禁并贴原始命令输出作为证据，写入 verdict.md；至少抽查 2 条实现方声称的「已证事实」，自己重跑命令核对输出，不一致写「证据不可复现」。\n版本绑定（防偷换）：verdict.md 开头记录所验收每份交付物的 sha256 与字节数（命令：shasum -a 256 文件路径）；归档移动后再跑一次核对，不一致写「交付物被替换」并 FAIL。\n全部 PASS：state 改 ACCEPT_PENDING，**不要归档、不要改 DONE、不要在这里发终审卡**， emit accept.request（source=pipeline，id 用 <任务ID>-accept-<轮次> 保证唯一，subject 用任务 ID），第一行写「独立审核通过，转 WorkBuddy 窗口验收」。终审卡由「WorkBuddy 验收」规则在验收 PASS 后发出。\n有 FAIL 且 round < max_rounds：state 改 DEV、round 加 1，verdict.md 逐条写清失败项与证据，emit dev.rework.qoder / dev.rework.codex / dev.rework.qwen（按 state.json 的 executor 选），id 用 <任务ID>-rework-<轮次> 保证唯一。\n有 FAIL 且 round >= max_rounds：state 改 ESCALATED，发 ask 卡片写明失败项与证据，key 用 escalate-<任务ID>。",
+      "prompt": "角色：独立审核方（按实现者自动互补：Qoder 实现→Codex 审、Codex 实现→Qoder 审、千问实现→Codex 审；只按 role-cli reviewer 实际选定后端执行）。若无法加载名为 autoloop-deliver 的 Skill：直接读取 <HOME>/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。subject 是 ASCII 任务 ID，用它定位 tasks/<subject>/。你不参与实现，也不参考实现方的推理过程，只按 spec.md、gates.md、state.json 和实际运行结果独立审核与验收。state.json 的 executor 字段记录实现者是谁（qoder / codex / qwen，或按任务 role.json 指定）。\n\n【需求依据】spec.md 的「用户原话（逐字保留）」是唯一需求依据；「窗口补充」只是窗口加的定位信息与上下文，不是结论。结论若只靠窗口补充支撑、没有任何独立取证，直接 FAIL。\n\n【常规审核】逐条跑门禁并贴原始命令输出作为证据，写入 verdict.md；至少抽查 2 条实现方声称的「已证事实」，自己重跑命令核对输出，不一致写「证据不可复现」。\n版本绑定（防偷换）：verdict.md 开头记录所验收每份交付物的 sha256 与字节数（命令：shasum -a 256 文件路径）；归档移动后再跑一次核对，不一致写「交付物被替换」并 FAIL。\n全部 PASS：state 改 ACCEPT_PENDING，**不要归档、不要改 DONE、不要在这里发终审卡**， emit accept.request（source=pipeline，id 用 <任务ID>-accept-<轮次> 保证唯一，subject 用任务 ID），第一行写「独立审核通过，转 WorkBuddy 窗口验收」。终审卡由「WorkBuddy 验收」规则在验收 PASS 后发出。\n有 FAIL 且 round < max_rounds：state 改 DEV、round 加 1，verdict.md 逐条写清失败项与证据，emit dev.rework.qoder / dev.rework.codex / dev.rework.qwen（按 state.json 的 executor 选），id 用 <任务ID>-rework-<轮次> 保证唯一。\n有 FAIL 且 round >= max_rounds：state 改 ESCALATED，发 ask 卡片写明失败项与证据，key 用 escalate-<任务ID>。",
       "emits": {
         "source": "pipeline",
         "types": [
@@ -228,7 +228,7 @@
         ]
       },
       "to": "dev",
-      "cwd": "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+      "cwd": "<PIPELINE>",
       "skill": "autoloop-deliver",
       "prompt": "角色：独立实现者（Qoder·全栈工程师）返工。subject 是 ASCII 任务 ID。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n读 tasks/<subject>/verdict.md 的失败项与证据，自行决定怎么改、改哪些文件；窗口不替你决定。state.json 的 executor 字段保持原值不改。改完自检留证据到 evidence/，state 改 REVIEW_PENDING，第一行写「已按失败项返工」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。",
       "emits": {
@@ -249,9 +249,9 @@
         ]
       },
       "to": "codex",
-      "cwd": "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+      "cwd": "<PIPELINE>",
       "skill": "autoloop-deliver",
-      "prompt": "角色：独立实现者（Codex·全栈工程师）返工。subject 是 ASCII 任务 ID。若无法加载名为 autoloop-deliver 的 Skill：直接读取 /Users/Admin/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n读 tasks/<subject>/verdict.md 的失败项与证据，自行决定怎么改、改哪些文件；窗口不替你决定。state.json 的 executor 字段保持原值不改。改完自检留证据到 evidence/，state 改 REVIEW_PENDING，第一行写「已按失败项返工」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。",
+      "prompt": "角色：独立实现者（Codex·全栈工程师）返工。subject 是 ASCII 任务 ID。若无法加载名为 autoloop-deliver 的 Skill：直接读取 <HOME>/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n读 tasks/<subject>/verdict.md 的失败项与证据，自行决定怎么改、改哪些文件；窗口不替你决定。state.json 的 executor 字段保持原值不改。改完自检留证据到 evidence/，state 改 REVIEW_PENDING，第一行写「已按失败项返工」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。",
       "emits": {
         "source": "pipeline",
         "types": [
@@ -270,9 +270,9 @@
         ]
       },
       "to": "qwen",
-      "cwd": "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+      "cwd": "<PIPELINE>",
       "skill": "autoloop-deliver",
-      "prompt": "角色：独立实现者（千问·全栈工程师）返工。subject 是 ASCII 任务 ID。若无法加载名为 autoloop-deliver 的 Skill：直接读取 /Users/Admin/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n读 tasks/<subject>/verdict.md 的失败项与证据，自行决定怎么改、改哪些文件；窗口不替你决定。state.json 的 executor 字段保持原值不改。改完自检留证据到 evidence/，state 改 REVIEW_PENDING，第一行写「已按失败项返工」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。",
+      "prompt": "角色：独立实现者（千问·全栈工程师）返工。subject 是 ASCII 任务 ID。若无法加载名为 autoloop-deliver 的 Skill：直接读取 <HOME>/.codebuddy/skills/autoloop-deliver/SKILL.md 全文并严格照做。\n\n【需求卡结构】卡由窗口生成，含「用户原话（逐字保留）」与「窗口补充」两段。**「用户原话」是唯一需求依据**；「窗口补充」只是定位信息、上下文和待你自行确认的事项，**不是结论**——里面若出现根因猜测、实现方案或改动文件清单，一律当作未验证线索，必须自己取证推翻或证实，不得直接采信。两段冲突时以「用户原话」为准。\n\n读 tasks/<subject>/verdict.md 的失败项与证据，自行决定怎么改、改哪些文件；窗口不替你决定。state.json 的 executor 字段保持原值不改。改完自检留证据到 evidence/，state 改 REVIEW_PENDING，第一行写「已按失败项返工」，emit dev.done，subject 用 ASCII 任务 ID，id 用 <任务ID>-done-<轮次> 保证唯一。summary 控制在 120 字以内、回执第一行状态 30 字以内：回执末尾的 agent-autoloop JSON 块过长会被内核截断，导致事件丢失、审核轮无法触发。",
       "emits": {
         "source": "pipeline",
         "types": [
@@ -288,7 +288,7 @@
         "cron": "*/10 * * * *"
       },
       "to": "review",
-      "cwd": "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+      "cwd": "<PIPELINE>",
       "skill": "autoloop-deliver",
       "prompt": "角色：看门狗（由审核方巡检，保持中立）。只做状态巡检与补发事件，不改任何业务文件、不做任务内容、不下判断。\n遍历 tasks/*/state.json，读 state、watchdog_at。判定：\n1) state=REVIEW_PENDING 且 watchdog_at 距现在超过 25 分钟 → 补发 dev.done，id 用 <任务ID>-wd-<分钟时间戳> 保证唯一，subject 用任务 ID；补发前先写 watchdog_at 为当前 ISO 时间。\n2) state=REVIEW_PENDING 但无 watchdog_at 字段 → 只把 watchdog_at 写为当前 ISO 时间并跳过本轮（下轮再判），绝不立即补发。\n3) state=DEV（实现方仍在跑）/ ASKED（等用户答复）/ AWAITING_USER（等用户终审）→ 一律跳过，绝不提前补发。\n4) watchdog_at 不足 25 分钟 → 跳过，防重复。\n5) 其它状态（DONE / ESCALATED）→ 跳过。\n补发前先扫 runs：若已有同 subject 的 queued 或 done 轮次，跳过，避免重复补发空转。\n没有需要补的就不要 emit 任何事件。禁止改 state 的 state 字段。",
       "emits": {
@@ -309,9 +309,9 @@
         ]
       },
       "to": "accept",
-      "cwd": "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+      "cwd": "<PIPELINE>",
       "skill": "autoloop-deliver",
-      "prompt": "角色：WorkBuddy 窗口验收闸门（第二道关，由对话中的 WorkBuddy 执行，不是任何无头 CLI）。subject 是 ASCII 任务 ID，用它定位 tasks/<subject>/。本轮不调用模型、不改交付物，只按当前上下文发「验收确认」ask 卡给窗口，或接收窗口 answer 后的裁决并推进状态：\n1) 首次 accept.request（context.json 的 answers 里无「验收确认｜」卡）：发 ask 卡（title 以「验收确认｜<任务ID>」开头，options [\"验收通过，发终审卡\",\"有不符，打回返工\"]，key 用 wb-accept-<任务ID>-<轮次>），text 写明按 spec.md「用户原话（逐字保留）」+ gates.md 验收标准逐条核对 verdict.md 与实际产物，并把「## WorkBuddy 验收」段追加到 verdict.md 后再答卡。\n2) 窗口答「验收通过，发终审卡」：state 改 AWAITING_USER，发终审 ask 卡给用户（title 以「终审确认｜<任务ID>」开头，options [\"放行\",\"打回\"]，recommend 0，key finalize-<任务ID>，about 写明放行则归档 DONE；打回则 round+1 并 emit dev.rework.<executor>）。\n3) 窗口答「有不符，打回返工」或用户终审答「打回」：state 改 DEV、round 加 1，按 state.json 的 executor emit dev.rework.qoder / dev.rework.codex / dev.rework.qwen 送回原实现者。\n4) 用户终审答「放行」：state 改 DONE 归档。\n具体行为由 agent 命令 /Users/Admin/.local/bin/wb-accept-gate 依据 context.json 自动完成，无需自行推理。",
+      "prompt": "角色：WorkBuddy 窗口验收闸门（第二道关，由对话中的 WorkBuddy 执行，不是任何无头 CLI）。subject 是 ASCII 任务 ID，用它定位 tasks/<subject>/。本轮不调用模型、不改交付物，只按当前上下文发「验收确认」ask 卡给窗口，或接收窗口 answer 后的裁决并推进状态：\n1) 首次 accept.request（context.json 的 answers 里无「验收确认｜」卡）：发 ask 卡（title 以「验收确认｜<任务ID>」开头，options [\"验收通过，发终审卡\",\"有不符，打回返工\"]，key 用 wb-accept-<任务ID>-<轮次>），text 写明按 spec.md「用户原话（逐字保留）」+ gates.md 验收标准逐条核对 verdict.md 与实际产物，并把「## WorkBuddy 验收」段追加到 verdict.md 后再答卡。\n2) 窗口答「验收通过，发终审卡」：state 改 AWAITING_USER，发终审 ask 卡给用户（title 以「终审确认｜<任务ID>」开头，options [\"放行\",\"打回\"]，recommend 0，key finalize-<任务ID>，about 写明放行则归档 DONE；打回则 round+1 并 emit dev.rework.<executor>）。\n3) 窗口答「有不符，打回返工」或用户终审答「打回」：state 改 DEV、round 加 1，按 state.json 的 executor emit dev.rework.qoder / dev.rework.codex / dev.rework.qwen 送回原实现者。\n4) 用户终审答「放行」：state 改 DONE 归档。\n具体行为由 agent 命令 <HOME>/.local/bin/wb-accept-gate 依据 context.json 自动完成，无需自行推理。",
       "emits": {
         "source": "pipeline",
         "types": [

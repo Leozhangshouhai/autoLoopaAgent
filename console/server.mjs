@@ -11,17 +11,18 @@ import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import os from 'node:os';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PIPELINE = path.resolve(process.env.AUTOLOOP_PIPELINE || path.join(__dirname, '..'));
-const HOME = process.env.HOME || '/Users/Admin';
+const HOME = process.env.HOME || os.homedir();
 const KERNEL_HOME = process.env.AUTOLOOP_HOME || path.join(HOME, '.agent-autoloop');
 const CLI = path.join(KERNEL_HOME, 'app', 'bin', 'agent-autoloop.ts');
 const WORKER_RUNS = path.join(KERNEL_HOME, 'worker', 'runs');
-const NODE24 = process.env.AUTOLOOP_NODE || '/Users/Admin/.nvm/versions/node/v24.24.0/bin/node';
+const NODE24 = process.env.AUTOLOOP_NODE || 'node';
 const CLI_NODE = fs.existsSync(NODE24) ? NODE24 : process.execPath;
 const QODER_DIR = process.env.AUTOLOOP_QODER_DIR || path.join(HOME, '.qoder-cn', 'projects', PIPELINE.replace(/[^A-Za-z0-9]/g, '-'));
 const CODEBUDDY_DIR = process.env.AUTOLOOP_CODEBUDDY_DIR || path.join(HOME, '.codebuddy', 'projects', PIPELINE.replace(/[^A-Za-z0-9]/g, '-').replace(/^-+/, ''));
@@ -58,7 +59,7 @@ function execNode(args, { timeout = 20000, maxBuffer = 8 * 1024 * 1024 } = {}) {
   return new Promise((resolve, reject) => {
     const env = {
       ...process.env,
-      PATH: `${path.dirname(CLI_NODE)}:/Users/Admin/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${process.env.PATH || ''}`,
+      PATH: `${path.dirname(CLI_NODE)}${path.join(HOME, '.local', 'bin')}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${process.env.PATH || ''}`,
     };
     execFile(CLI_NODE, ['--disable-warning=ExperimentalWarning', CLI, ...args], { cwd: KERNEL_HOME, env, timeout, maxBuffer }, (err, stdout, stderr) => {
       if (err && !stdout) return reject(new Error(String(stderr || err.message).slice(0, 500)));

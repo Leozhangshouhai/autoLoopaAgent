@@ -21,7 +21,7 @@ import sys
 
 PIPELINE = os.environ.get(
     "AUTOLOOP_PIPELINE",
-    "/Users/Admin/WorkBuddy/2026-11-27-14-34-35/autoloop-pipeline",
+    "<PIPELINE>",
 )
 VALID = ("qoder", "codex", "qwen")
 
